@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Swipe through light pink matte satin bridesmaid dresses: right for Hot, left for Not.">
+<title>Bridesmaid Dress Swipe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one centered column, a tall swipe card with the dress drawn in its own shade, Hot/Not trays as tabs */
+:root {
+  --bg: #f6f1f2;
+  --surface: #ffffff;
+  --fg: #2a1d22;
+  --muted: #74636a;
+  --line: #e6dadd;
+  --hot: #c4234f;
+  --hot-soft: #fbe3ea;
+  --not: #5a6672;
+  --not-soft: #e7ebee;
+  --ink-on-hot: #ffffff;
+  --shadow: 0 18px 40px -18px rgba(70, 30, 45, .35);
+  --photo-bg: #f3eeef;
+  --display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+  --body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #171113; --surface: #231a1d; --fg: #f4e9ec; --muted: #b49fa6; --line: #3a2c31;
+    --hot: #ff5c86; --hot-soft: #3d1a25; --not: #9fb0bf; --not-soft: #222a31; --ink-on-hot: #1b0d12;
+    --shadow: 0 18px 40px -18px rgba(0,0,0,.7); --photo-bg: #efe9ea; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #171113; --surface: #231a1d; --fg: #f4e9ec; --muted: #b49fa6; --line: #3a2c31;
+  --hot: #ff5c86; --hot-soft: #3d1a25; --not: #9fb0bf; --not-soft: #222a31; --ink-on-hot: #1b0d12;
+  --shadow: 0 18px 40px -18px rgba(0,0,0,.7); --photo-bg: #efe9ea; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.45; }
+.wrap { max-width: 460px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 32px; display: flex; flex-direction: column; gap: 14px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.05; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+h1 em { font-style: italic; font-weight: 500; color: var(--hot); }
+.count { font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px; gap: 4px; }
+.tab { font: 600 14px var(--body); color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 9px 6px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.tab[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+.tab:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+
+.stage { position: relative; height: min(680px, 76vh); min-height: 500px; touch-action: pan-y; }
+.card { position: absolute; inset: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; user-select: none; -webkit-user-select: none; will-change: transform; }
+.card.top { cursor: grab; touch-action: none; }
+.card.top:active { cursor: grabbing; }
+.card.under { transform: scale(.96) translateY(10px); opacity: .7; }
+.art { flex: 1 1 auto; min-height: 0; position: relative; display: grid; place-items: center; }
+.art { background: var(--photo-bg); }
+.art img.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center top; pointer-events: none; -webkit-user-drag: none; }
+.art svg { height: 100%; max-height: 100%; width: auto; max-width: 100%; padding: 14px 0 4px; }
+.art .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+.stamp { position: absolute; top: 22px; font: 700 26px var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 4px 14px; border: 3px solid currentColor; border-radius: 8px; opacity: 0; pointer-events: none; }
+.stamp.hot { left: 18px; color: var(--hot); transform: rotate(-12deg); }
+.stamp.not { right: 18px; color: var(--not); transform: rotate(12deg); }
+.badges { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 2; }
+.stamp { z-index: 3; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.chip { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.chip.sale { background: var(--hot-soft); color: var(--hot); border-color: transparent; }
+.info { padding: 12px 18px 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.row1 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.name { font-family: var(--display); font-size: 26px; font-weight: 700; line-height: 1.05; margin: 0; }
+.price { font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price s { color: var(--muted); font-weight: 500; font-size: 13px; margin-left: 4px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: var(--muted); align-items: center; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; vertical-align: -1px; margin-right: 5px; border: 1px solid rgba(0,0,0,.12); }
+.style { font-size: 14px; margin: 0; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+.photos { align-self: flex-start; font-size: 13px; font-weight: 700; color: var(--hot); text-decoration: none; border-bottom: 1.5px solid currentColor; padding-bottom: 1px; margin-top: 2px; }
+
+.actions { display: flex; justify-content: center; align-items: center; gap: 18px; }
+.btn-round { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow); font: 700 12px var(--body); letter-spacing: .06em; text-transform: uppercase; }
+.btn-round.not { color: var(--not); }
+.btn-round.hot { color: var(--ink-on-hot); background: var(--hot); border-color: var(--hot); }
+.btn-round svg { width: 26px; height: 26px; }
+.btn-small { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.btn-small:disabled { opacity: .4; cursor: default; }
+.hint { text-align: center; font-size: 12px; color: var(--muted); margin: 0; }
+
+.done { position: absolute; inset: 0; border: 1.5px dashed var(--line); border-radius: 22px; display: grid; place-items: center; text-align: center; padding: 24px; }
+.done h2 { font-family: var(--display); font-size: 28px; margin: 0 0 6px; }
+.done p { color: var(--muted); margin: 0 0 16px; }
+.pill { font: 700 14px var(--body); border-radius: 999px; padding: 10px 18px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+.pill.primary { background: var(--hot); border-color: var(--hot); color: var(--ink-on-hot); }
+
+.list { display: flex; flex-direction: column; gap: 10px; }
+.list-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.list-head p { margin: 0; color: var(--muted); font-size: 13px; }
+.item { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.item svg, .item img { width: 56px; height: 76px; border-radius: 8px; object-fit: cover; object-position: center top; background: var(--photo-bg); }
+.item .t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.item .n { font-family: var(--display); font-weight: 700; font-size: 18px; line-height: 1.1; }
+.item .s { font-size: 12.5px; color: var(--muted); }
+.item a { font-size: 13px; font-weight: 700; color: var(--hot); text-decoration: none; }
+.item .side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.item .p { font-weight: 700; font-variant-numeric: tabular-nums; }
+.move { font: 600 12px var(--body); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+.empty { text-align: center; color: var(--muted); padding: 40px 12px; border: 1.5px dashed var(--line); border-radius: 16px; }
+footer { font-size: 12px; color: var(--muted); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .card { transition: none !important; } }
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <h1>Hot <em>or</em> Not</h1>
+    <span class="count" id="count"></span>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-swipe" aria-selected="true">Swipe</button>
+    <button class="tab" role="tab" id="tab-hot" aria-selected="false">Hot · 0</button>
+    <button class="tab" role="tab" id="tab-not" aria-selected="false">Not · 0</button>
+  </div>
+
+  <section id="view-swipe">
+    <div class="stage" id="stage"></div>
+    <div class="actions" style="margin-top:16px">
+      <button class="btn-small" id="undo" aria-label="Undo last swipe" title="Undo">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
+      </button>
+      <button class="btn-round not" id="btn-not" aria-label="Not">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <button class="btn-round hot" id="btn-hot" aria-label="Hot">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.4C1 8.2 3.2 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.7 0 5.9 3.7 4.5 7.1C19.5 16.4 12 21 12 21z"/></svg>
+      </button>
+      <span class="btn-small" aria-hidden="true" style="visibility:hidden"></span>
+    </div>
+    <p class="hint" style="margin-top:10px">Swipe right for Hot, left for Not. Arrow keys work too.</p>
+  </section>
+
+  <section id="view-hot" hidden></section>
+  <section id="view-not" hidden></section>
+
+  <footer>Photos and prices from Birdy Grey, Azazie, Six Stories and Babaroni, checked Nov 27–28, 2026. Prices and sales change, so confirm on the retailer’s page before ordering.</footer>
+</div>
+
+<script>
+// [retailer, name, color, fabric, price, listPrice, url, style, length, note, photo]
+const DATA = [["Birdy Grey","Theresa","Blush Pink","Matte satin",39,99,"https://www.birdygrey.com/products/theresa-matte-satin-dress-blush-pink","Adjustable spaghetti straps, fitted waist, ruffle-cascade slit, column skirt","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-theresa-reg-bridesmaid-apparel-dresses-100_1e7f1fab-47cd-4b10-afb4-bbf6aee1f7c5.jpg.webp?width=700"],
+["Birdy Grey","Theresa","Pale Blush","Matte satin",39,99,"https://www.birdygrey.com/products/theresa-matte-satin-dress-pale-blush","Convertible angled spaghetti straps, fitted waist, ruffle-cascade slit, column skirt","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-theresa-reg-bridesmaid-apparel-dresses-100_0d1ff83b-d1f3-417c-8d16-af087bc3a694.jpg.webp?width=700"],
+["Birdy Grey","Monique","Fondant Pink","Matte satin",44,109,"https://www.birdygrey.com/products/monique-matte-satin-dress-fondant-pink","Crossover halter, tie back","Ankle","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-monique-reg-bridesmaid-apparel-dresses-100_da492a3a-c819-4496-8689-2bb0e132c3ac.jpg.webp?width=700"],
+["Birdy Grey","Stephanie","Pale Blush","Matte satin",49,119,"https://www.birdygrey.com/products/stephanie-matte-satin-dress-pale-blush","Cross-front halter, A-line skirt, slit","Long","Final sale. Bias cut, runs big.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-stephanie-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Catherine","Pale Blush","Matte satin",49,119,"https://www.birdygrey.com/products/catherine-matte-satin-dress-pale-blush","V-neck, asymmetrical ruching, mermaid skirt","Long","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-catherine-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Dasha","Pale Blush","Matte satin",49,119,"https://www.birdygrey.com/products/dasha-matte-satin-dress-pale-blush","V-neck slip, low strappy back, flowing skirt","Long","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-dasha-reg-bridesmaid-apparel-dresses-100_f86da6e0-8d0d-4051-94b7-95846bbe03ff.jpg.webp?width=700"],
+["Birdy Grey","Bonnie","Pale Blush","Matte satin",49,119,"https://www.birdygrey.com/products/bonnie-matte-satin-dress-pale-blush","Cowl neck, cowl back with tie, A-line siren skirt","Long","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-bonnie-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Alex","Blush Pink","Matte satin",54,129,"https://www.birdygrey.com/products/alex-matte-satin-dress-blush-pink","Square neck, removable shoulder ties/bows, front slit, A-line","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-alex-reg-bridesmaid-apparel-dresses-100_5bc0d8b8-99f1-427f-9b0d-79cd96c745c2.jpg.webp?width=700"],
+["Birdy Grey","Lydia","Pale Blush","Matte satin",54,129,"https://www.birdygrey.com/products/lydia-matte-satin-dress-pale-blush","Cowl neck, adjustable spaghetti straps, mermaid skirt","Long","Final sale. 4.1 stars from 652 reviews.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-lydia-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Lydia","Blush Pink","Matte satin",54,129,"https://www.birdygrey.com/products/lydia-matte-satin-dress-blush-pink","Cowl neck, adjustable spaghetti straps, mermaid skirt","Long","Final sale. 4.1 stars from 652 reviews.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-lydia-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Marni","Fondant Pink","Matte satin",54,129,"https://www.birdygrey.com/products/marni-matte-satin-dress-fondant-pink","V-neck crossover, flutter sleeves, A-line slit skirt","Long","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-marni-reg-bridesmaid-apparel-dresses-100_592af68c-a03d-4f17-9529-4c23617106ac.jpg.webp?width=700"],
+["Birdy Grey","Alex","Pale Blush","Matte satin",54,129,"https://www.birdygrey.com/products/alex-matte-satin-dress-pale-blush","Square neck, removable shoulder ties, front slit, A-line","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-alex-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Marni","Pale Blush","Matte satin",54,129,"https://www.birdygrey.com/products/marni-matte-satin-dress-pale-blush","V-neck crossover, flutter sleeves, A-line slit skirt","Long","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-marni-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Maya","Pale Blush","Matte satin",59,139,"https://www.birdygrey.com/products/maya-matte-satin-dress-pale-blush","Off-the-shoulder cowl with draped long sleeves, A-line gown","Long","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-maya-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Lucia","Blush Pink","Matte satin",59,139,"https://www.birdygrey.com/products/lucia-matte-satin-dress-blush-pink","Long sleeves, boat neck, A-line","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-lucia-reg-bridesmaid-apparel-dresses-100_dd849e2a-9db7-4752-8617-43c1f601c836.jpg.webp?width=700"],
+["Birdy Grey","Maya","Fondant Pink","Matte satin",59,139,"https://www.birdygrey.com/products/maya-matte-satin-dress-fondant-pink","Off-the-shoulder cowl with draped long sleeves, A-line gown","Long","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-maya-reg-bridesmaid-apparel-dresses-100_44a8382e-33a2-4f36-9a2f-e3835912aa77.jpg.webp?width=700"],
+["Birdy Grey","Lucia","Pale Blush","Matte satin",59,139,"https://www.birdygrey.com/products/lucia-matte-satin-dress-pale-blush","Long sleeves, boat neck, A-line","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-lucia-reg-bridesmaid-apparel-dresses-100_b6327e58-87db-4595-9fff-835d046492cc.jpg.webp?width=700"],
+["Birdy Grey","Anne","Blush Pink","Matte satin",69,129,"https://www.birdygrey.com/products/anne-matte-satin-dress-blush-pink","Strapless scoop corset, removable straps, wrap skirt with high slit, A-line","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-anne-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Kira","Pale Blush","Matte satin",74,109,"https://www.birdygrey.com/products/kira-matte-satin-dress-pale-blush","One-shoulder, flared mermaid skirt, slit","Floor","On sale, still returnable","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-kira-reg-bridesmaid-apparel-dresses-100_e971d853-350c-4b8f-8e5f-b39aae7925f4.jpg.webp?width=700"],
+["Birdy Grey","Catherine","Blush Pink","Matte satin",79,119,"https://www.birdygrey.com/products/catherine-matte-satin-dress-blush-pink","V-neck, asymmetrical ruching, mermaid skirt with slit","Long","On sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-catherine-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Theresa","Fondant Pink","Matte satin",99,99,"https://www.birdygrey.com/products/theresa-matte-satin-dress-fondant-pink","Adjustable spaghetti straps, fitted waist, ruffle-cascade slit, column skirt","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-theresa-reg-bridesmaid-apparel-dresses-100_0dd3d719-00b6-416f-b6ca-eebc374f4431.jpg.webp?width=700"],
+["Birdy Grey","Eileen","Blush Pink","Matte satin",104,129,"https://www.birdygrey.com/products/eileen-matte-satin-dress-blush-pink","Halter with long streamers, A-line, slit, train","Floor","On sale. Bump-friendly.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-eileen-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Mia","Pale Blush","Matte satin",104,129,"https://www.birdygrey.com/products/mia-matte-satin-dress-pale-blush","Convertible: off-the-shoulder or strapless, pleated cowl, A-line gown","Long","On sale, still returnable","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-mia-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Lydia","Fondant Pink","Matte satin",104,129,"https://www.birdygrey.com/products/lydia-matte-satin-dress-fondant-pink","Cowl neck, spaghetti straps, mermaid skirt with overlapping slit","Long","On sale, still returnable","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-lydia-reg-bridesmaid-apparel-dresses-100_4f87ac03-c6e1-4518-a735-434d749c6399.jpg.webp?width=700"],
+["Birdy Grey","Mia","Fondant Pink","Matte satin",104,129,"https://www.birdygrey.com/products/mia-matte-satin-dress-fondant-pink","Convertible: off-the-shoulder or strapless, pleated cowl, A-line gown","Long","On sale, still returnable","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-mia-reg-bridesmaid-apparel-dresses-100_f6e6491f-2b20-417a-a0d8-457af458ebbf.jpg.webp?width=700"],
+["Birdy Grey","Alex","Fondant Pink","Matte satin",109,129,"https://www.birdygrey.com/products/alex-matte-satin-dress-fondant-pink","Square neck, removable shoulder ties, front slit, A-line","Floor","On sale, still returnable","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-alex-reg-bridesmaid-apparel-dresses-100_ff4c5d3c-ef39-463d-9b86-0e3edf7608fa.jpg.webp?width=700"],
+["Birdy Grey","Catherine","Fondant Pink","Matte satin",109,109,"https://www.birdygrey.com/products/catherine-matte-satin-dress-fondant-pink","V-neck, asymmetrical ruching, mermaid skirt with slit","Long","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-catherine-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Kira","Blush Pink","Matte satin",109,109,"https://www.birdygrey.com/products/kira-matte-satin-dress-blush-pink","One-shoulder, flared mermaid skirt, slit","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-kira-reg-bridesmaid-apparel-dresses-100_25ed8fa9-8644-4014-84a0-beecb57a7a0a.jpg.webp?width=700"],
+["Birdy Grey","Monique","Pale Blush","Matte satin",109,109,"https://www.birdygrey.com/products/monique-matte-satin-dress-pale-blush","Crossover halter, tie back","Ankle","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-monique-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Kira","Fondant Pink","Matte satin",109,109,"https://www.birdygrey.com/products/kira-matte-satin-dress-fondant-pink","One-shoulder, flared mermaid skirt, slit","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-kira-reg-bridesmaid-apparel-dresses-100_8e29e834-2581-4c5d-beba-93d966083b3e.jpg.webp?width=700"],
+["Birdy Grey","Monique","Blush Pink","Matte satin",109,109,"https://www.birdygrey.com/products/monique-matte-satin-dress-blush-pink","Crossover halter, tie back","Ankle","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-monique-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Bonnie","Fondant Pink","Matte satin",119,119,"https://www.birdygrey.com/products/bonnie-matte-satin-dress-fondant-pink","Cowl neck and cowl back, A-line siren skirt","Long","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-bonnie-reg-bridesmaid-apparel-dresses-100_4fb3ab6a-7725-48ac-9a3a-1a4f48a61d40.jpg.webp?width=700"],
+["Birdy Grey","Lizzie","Blush Pink","Matte satin",119,119,"https://www.birdygrey.com/products/lizzie-matte-satin-dress-blush-pink","Square neck, bow-tie spaghetti straps, bias cut, slit","Peep-toe","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-lizzie-reg-bridesmaid-apparel-dresses-100_51bb2c8e-91ff-4c0b-9e74-34907bb365a9.jpg.webp?width=700"],
+["Birdy Grey","Lizzie","Fondant Pink","Matte satin",119,119,"https://www.birdygrey.com/products/lizzie-matte-satin-dress-fondant-pink","Square neck, bow-tie spaghetti straps, bias cut, slit","Peep-toe","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-lizzie-reg-bridesmaid-apparel-dresses-100_dc2fd9b0-2da3-44b6-a8c2-39c6092282bd.jpg.webp?width=700"],
+["Birdy Grey","Destiny","Pale Blush","Matte satin",119,119,"https://www.birdygrey.com/products/destiny-matte-satin-dress-pale-blush","Soft high cowl neck, sleeveless, mermaid","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-destiny-reg-bridesmaid-apparel-dresses-100_35f69e0b-ab11-4d4c-a657-e536910afc73.jpg.webp?width=700"],
+["Birdy Grey","Dasha","Blush Pink","Matte satin",119,119,"https://www.birdygrey.com/products/dasha-matte-satin-dress-blush-pink","V-neck slip, low strappy back, flowing skirt","Long","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-dasha-reg-bridesmaid-apparel-dresses-100_f395af88-0b72-4cd7-b5e5-820d6228cbaa.jpg.webp?width=700"],
+["Birdy Grey","Bonnie","Blush Pink","Matte satin",119,119,"https://www.birdygrey.com/products/bonnie-matte-satin-dress-blush-pink","Cowl neck, cowl back with tie, A-line siren skirt","Long","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-bonnie-reg-bridesmaid-apparel-dresses-300.jpg.webp?width=700"],
+["Birdy Grey","Destiny","Blush Pink","Matte satin",119,119,"https://www.birdygrey.com/products/destiny-matte-satin-dress-blush-pink","Soft high cowl neck, sleeveless, mermaid","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-destiny-reg-bridesmaid-apparel-dresses-100_3fdac07f-a801-41e5-8911-0b07aa2b4043.jpg.webp?width=700"],
+["Birdy Grey","Lizzie","Pale Blush","Matte satin",119,119,"https://www.birdygrey.com/products/lizzie-matte-satin-dress-pale-blush","Square neck, bow-tie spaghetti straps, bias cut, slit","Peep-toe","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-lizzie-reg-bridesmaid-apparel-dresses-100_4cc16ee1-f04f-4c43-9f44-9b59552ab66b.jpg.webp?width=700"],
+["Birdy Grey","Stephanie","Fondant Pink","Matte satin",119,119,"https://www.birdygrey.com/products/stephanie-matte-satin-dress-fondant-pink","Cross-front halter, A-line skirt, slit","Long","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-stephanie-reg-bridesmaid-apparel-dresses-100_51a0d383-2f95-43ed-8594-9f1593c7cf9f.jpg.webp?width=700"],
+["Birdy Grey","Destiny","Fondant Pink","Matte satin",119,119,"https://www.birdygrey.com/products/destiny-matte-satin-dress-fondant-pink","Soft high cowl neck, sleeveless, mermaid","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-destiny-reg-bridesmaid-apparel-dresses-100_6d3b968c-9470-49b1-bafd-8a79abe81960.jpg.webp?width=700"],
+["Birdy Grey","Stephanie","Blush Pink","Matte satin",119,119,"https://www.birdygrey.com/products/stephanie-matte-satin-dress-blush-pink","Cross-front halter, A-line skirt, slit","Long","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-stephanie-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Anne","Fondant Pink","Matte satin",129,129,"https://www.birdygrey.com/products/anne-matte-satin-dress-fondant-pink","Strapless scoop corset, removable straps, wrap skirt with high slit, A-line","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-anne-reg-bridesmaid-apparel-dresses-100_d56cc2d2-7ea7-41c9-89ee-7150e40e3afb.jpg.webp?width=700"],
+["Birdy Grey","Anne","Pale Blush","Matte satin",129,129,"https://www.birdygrey.com/products/anne-matte-satin-dress-pale-blush","Strapless scoop corset, removable straps, wrap skirt with high slit, A-line","Floor","Blush Pink version is $69.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-anne-reg-bridesmaid-apparel-dresses-300.jpg.webp?width=700"],
+["Birdy Grey","Mary","Pale Blush","Matte satin",129,129,"https://www.birdygrey.com/products/mary-matte-satin-dress-pale-blush","Sweetheart neck, spaghetti straps, basque waist, A-line","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-mary-reg-bridesmaid-apparel-dresses-100_b026dbcf-5b9a-4ce6-9c82-5af33437f01d.jpg.webp?width=700"],
+["Birdy Grey","Mia","Blush Pink","Matte satin",129,129,"https://www.birdygrey.com/products/mia-matte-satin-dress-blush-pink","Convertible: off-the-shoulder or strapless, pleated cowl, A-line gown","Long","4.1 stars from 698 reviews.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-mia-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Lorelai","Blush Pink","Matte satin",129,129,"https://www.birdygrey.com/products/lorelai-matte-satin-dress-blush-pink","Structured basque waist, full A-line skirt, straps","Tea length","Runs big.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-lorelai-reg-bridesmaid-apparel-dresses-100_a0cbc9a7-748d-4959-8b2b-686b9e7a73bf.jpg.webp?width=700"],
+["Birdy Grey","Jana","Blush Pink","Matte satin",129,129,"https://www.birdygrey.com/products/jana-matte-satin-dress-blush-pink","Cowl neck, asymmetric side ruffles, thick straps, slit, A-line","Floor","Bra-friendly straps. Runs big.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-jana-reg-bridesmaid-apparel-dresses-100_8b1e7d1d-4b77-40b2-83e6-7b5ee1d57038.jpg.webp?width=700"],
+["Birdy Grey","Brielle","Blush Pink","Matte satin",129,129,"https://www.birdygrey.com/products/brielle-matte-satin-dress-blush-pink","One-shoulder with built-in neck scarf, A-line","Maxi","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-brielle-reg-bridesmaid-apparel-dresses-100_a70a4a30-6ffa-4c6a-96f3-9cf77422d336.jpg.webp?width=700"],
+["Birdy Grey","Marni","Blush Pink","Matte satin",129,129,"https://www.birdygrey.com/products/marni-matte-satin-dress-blush-pink","V-neck crossover, flutter sleeves, A-line slit skirt","Long","Pale Blush and Fondant are $54.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-marni-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Mary","Blush Pink","Matte satin",129,129,"https://www.birdygrey.com/products/mary-matte-satin-dress-blush-pink","Sweetheart neck, spaghetti straps, basque waist, A-line","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-mary-reg-bridesmaid-apparel-dresses-100_0b8f8495-0178-4db3-a2ad-244a70cde0e2.jpg.webp?width=700"],
+["Birdy Grey","Eileen","Pale Blush","Matte satin",129,129,"https://www.birdygrey.com/products/eileen-matte-satin-dress-pale-blush","Halter with long streamers, A-line, slit, train","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-eileen-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Jana","Pale Blush","Matte satin",129,129,"https://www.birdygrey.com/products/jana-matte-satin-dress-pale-blush","Cowl neck, asymmetric ruffles, thick straps, slit, A-line","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-jana-reg-bridesmaid-apparel-dresses-100_2d906fe7-6658-47e2-a644-6a738c8c6685.jpg.webp?width=700"],
+["Birdy Grey","Eileen","Fondant Pink","Matte satin",129,129,"https://www.birdygrey.com/products/eileen-matte-satin-dress-fondant-pink","Halter with long streamers, A-line skirt","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-eileen-reg-bridesmaid-apparel-dresses-100_018158fb-e614-4e3d-a55d-a1404bee4eb8.jpg.webp?width=700"],
+["Birdy Grey","Mary","Fondant Pink","Matte satin",129,129,"https://www.birdygrey.com/products/mary-matte-satin-dress-fondant-pink","Sweetheart neck, spaghetti straps, basque waist, A-line","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-mary-reg-bridesmaid-apparel-dresses-100_cf581e36-1b3f-46c8-8013-28b7342b77f2.jpg.webp?width=700"],
+["Birdy Grey","Jana","Fondant Pink","Matte satin",129,129,"https://www.birdygrey.com/products/jana-matte-satin-dress-fondant-pink","Cowl neck, asymmetric ruffles, thick straps, front slit, A-line","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-jana-reg-bridesmaid-apparel-dresses-100_21fa8aba-f580-41e2-9883-9e53fca012f6.jpg.webp?width=700"],
+["Birdy Grey","Brielle","Pale Blush","Matte satin",129,129,"https://www.birdygrey.com/products/brielle-matte-satin-dress-pale-blush","One-shoulder with built-in neck scarf, A-line","Maxi","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-brielle-reg-bridesmaid-apparel-dresses-301_b9917f01-4817-4e35-90c2-3eca0103771f.jpg.webp?width=700"],
+["Birdy Grey","Lucia","Fondant Pink","Matte satin",139,139,"https://www.birdygrey.com/products/lucia-matte-satin-dress-fondant-pink","Long sleeves, boat neck, A-line","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-lucia-reg-bridesmaid-apparel-dresses-100_3e0b46da-8a48-4ae9-9a73-9a11eceb9bcc.jpg.webp?width=700"],
+["Birdy Grey","Jennie","Blush Pink","Matte satin",139,139,"https://www.birdygrey.com/products/jennie-matte-satin-dress-blush-pink","Draped cowl, lace-up corset back, slit, A-line","Floor","Boned bodice.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-jennie-reg-bridesmaid-apparel-dresses-100_64942f75-83ab-4392-a735-48f9234c128f.jpg.webp?width=700"],
+["Birdy Grey","Jennie","Fondant Pink","Matte satin",139,139,"https://www.birdygrey.com/products/jennie-matte-satin-dress-fondant-pink","Draped cowl, lace-up corset back, A-line","Floor","Boned bodice.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-jennie-reg-bridesmaid-apparel-dresses-100_7ddef39b-0c1e-4324-a5ea-282b787f5696.jpg.webp?width=700"],
+["Birdy Grey","Billie","Pale Blush","Matte satin",139,139,"https://www.birdygrey.com/products/billie-matte-satin-dress-pale-blush","Sweetheart neck, corseted bodice, ruched bias siren skirt","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-billie-reg-bridesmaid-apparel-dresses-100_8aa70ea3-9748-4d2b-b043-269683b6a2c0.jpg.webp?width=700"],
+["Birdy Grey","Maya","Blush Pink","Matte satin",139,139,"https://www.birdygrey.com/products/maya-matte-satin-dress-blush-pink","Off-the-shoulder cowl with draped long sleeves, A-line gown","Long","Pale Blush and Fondant are $59.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-maya-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Jennie","Pale Blush","Matte satin",139,139,"https://www.birdygrey.com/products/jennie-matte-satin-dress-pale-blush","Draped cowl, lace-up corset back, slit, A-line","Floor","Boned bodice.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-jennie-reg-bridesmaid-apparel-dresses-100_2981c63e-afb5-49bd-b77b-d9332c906c98.jpg.webp?width=700"],
+["Birdy Grey","Billie","Fondant Pink","Matte satin",139,139,"https://www.birdygrey.com/products/billie-matte-satin-dress-fondant-pink","Sweetheart neck, corseted bodice, ruched bias siren skirt","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-billie-reg-bridesmaid-apparel-dresses-100_2badf8cf-c46f-4e69-bba8-33f23b0c2d61.jpg.webp?width=700"],
+["Birdy Grey","Billie","Blush Pink","Matte satin",139,139,"https://www.birdygrey.com/products/billie-matte-satin-dress-blush-pink","Sweetheart neck, corseted bodice, ruched bias siren skirt","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-billie-reg-bridesmaid-apparel-dresses-100_47cdd119-1215-4b89-82ad-44d22be304eb.jpg.webp?width=700"],
+["Birdy Grey","Cher Set","Blush Pink","Matte satin",149,149,"https://www.birdygrey.com/products/cher-matte-satin-set-blush-pink","Two-piece: lace-up corset top and mermaid skirt","Floor","Top and skirt sold as a set.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-cher-reg-bridesmaid-apparel-dresses-100_545042cb-da0b-467c-90d8-50df1bc232e0.jpg.webp?width=700"],
+["Azazie","Jessamine","Powder Pink","Stretch satin",76,109,"https://www.azazie.com/products/azazie-jessamine-powder-pink-sheath-corset-stretch-satin-floor-length-bridesmaid-dress/92985741","Sheath with corset bodice, straps","Floor","Limited-time price.","https://cdn-1.azazie.com/upimg/s600/80/28/1f2ded0a6a88fe2f2de6910daf308028.jpg"],
+["Azazie","Lucienne","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-lucienne-blushing-pink-a-line-strapless-stretch-satin-floor-length-bridesmaid-dress/60377670","Strapless A-line, convertible","Floor","","https://cdn-1.azazie.com/upimg/s600/63/32/e4b22764d45b0a38dc272d0b2d236332.jpeg"],
+["Azazie","Valerie","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-valerie-powder-pink-mermaid-pleated-stretch-satin-floor-length-bridesmaid-dress/92963562","Mermaid, pleated, straps","Floor","","https://cdn-1.azazie.com/upimg/s600/bc/f4/88804e7f577ea31dea02f81bc9f0bcf4.jpg"],
+["Azazie","Everett","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-everett-blushing-pink-a-line-stretch-satin-floor-length-bridesmaid-dress/59939692","A-line, straps","Floor","","https://cdn-1.azazie.com/upimg/s600/03/a1/7feae301c1aac0b563330f47558703a1.jpg"],
+["Azazie","Sloane","Powder Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-sloane-powder-pink-a-line-sweetheart-neckline-stretch-satin-floor-length-bridesmaid-dress/92955045","A-line, sweetheart neckline, straps","Floor","","https://cdn-1.azazie.com/upimg/s600/08/03/fa2bc27390059df8242a3c56bf910803.jpg"],
+["Azazie","Saylor","Powder Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-saylor-powder-pink-mermaid-strapless-stretch-satin-floor-length-bridesmaid-dress/98376332","Strapless mermaid","Floor","","https://cdn-1.azazie.com/upimg/s600/6a/89/d3649f4ef167f2b2b29fead20e6a6a89.jpg"],
+["Azazie","Brooke","Blushing Pink","Stretch satin",99,99,"https://www.azazie.com/products/azazie-brooke-blushing-pink-a-line-one-shoulder-stretch-satin-floor-length-bridesmaid-dress/21014108","One-shoulder A-line","Floor","696 reviews. Confirm price on site.","https://cdn-1.azazie.com/upimg/s600/c3/0a/62c80d0aab365408e728cd8da434c30a.jpg"],
+["Azazie","Shaude","Blushing Pink","Stretch satin",99,99,"https://www.azazie.com/products/azazie-shaude-blushing-pink-a-line-pleated-stretch-satin-ankle-length-bridesmaid-dress/102467546","A-line, pleated, straps","Ankle","Confirm price on site.","https://cdn-1.azazie.com/upimg/s600/b0/37/1dcdd0487b17676fc66ce05c4717b037.jpg"],
+["Azazie","Karina","Powder Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-karina-powder-pink-a-line-pleated-stretch-satin-floor-length-bridesmaid-dress/103682111","A-line, pleated, straps","Floor","","https://cdn-1.azazie.com/upimg/s600/f9/25/b6f8a9e58ca7e712be55de8efbdaf925.jpg"],
+["Azazie","Elsa","Blushing Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-elsa-blushing-pink-a-line-one-shoulder-stretch-satin-floor-length-bridesmaid-dress/140425083","One-shoulder A-line","Floor","","https://cdn-1.azazie.com/upimg/s600/77/41/d1f0251d3aaef2507c0d596437717741.jpg"],
+["Azazie","Chyna","Powder Pink","Stretch satin",110,129,"https://www.azazie.com/products/azazie-chyna-powder-pink-mermaid-corset-stretch-satin-floor-length-bridesmaid-dress/140392095","Mermaid with corset bodice, straps","Floor","","https://cdn-1.azazie.com/upimg/s600/bb/d7/ba66b7049825587f79cd5c82f6afbbd7.jpg"],
+["Azazie","Gabriela","Powder Pink","Stretch satin",118,139,"https://www.azazie.com/products/azazie-gabriela-powder-pink-a-line-corset-stretch-satin-floor-length-bridesmaid-dress/132199450","A-line with corset bodice, straps","Floor","","https://cdn-1.azazie.com/upimg/s600/ef/41/14a840dcef753971bd83355e4013ef41.jpg"],
+["Six Stories","Jane","Pale Pink","Satin, soft sheen",99.99,199.99,"https://www.sixstories.com/products/cowl-back-satin-bridesmaid-dress-pale-pink","Boat neck, dramatic cowl back, bias column","Maxi","Some sheen, less matte.","https://www.sixstories.com/cdn/shop/files/SixStoriesBridesmaid_Jan20250495_11bdfea3-f465-440d-ab33-8edaef6dca32.jpg?width=700"],
+["Six Stories","Myah","Pale Pink","Satin, soft sheen",99.99,199.99,"https://www.sixstories.com/products/cowl-front-satin-bridesmaid-dress-pale-pink-1","Draped cowl front, straps, bias skirt","Maxi","Some sheen, less matte.","https://www.sixstories.com/cdn/shop/files/SixStoriesBridesmaid_Jan20250923.jpg?width=700"],
+["Babaroni","Della","Blushing Pink","Acetate satin",99,99,"https://babaroni.com/products/della-floor-length-halter-dress-with-flared-mermaid-hem-blushing-pink","High criss-cross halter, trumpet/mermaid","Floor","Finish not stated. Order a swatch.","https://babaroni.com/cdn/shop/files/Della-Blushing-Pink-1.jpg?width=700"],
+["Birdy Grey","Carrie","Pale Blush","Matte satin",59,139,"https://www.birdygrey.com/products/carrie-matte-satin-dress-pale-blush","Cowl neck, removable spaghetti straps, bustier bodice, column wrap skirt with slit","Long","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-carrie-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Jay","Pale Blush","Matte satin",99,99,"https://www.birdygrey.com/products/jay-matte-satin-dress-pale-blush","V-neck, spaghetti straps, leg slit","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-jay-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Jennifer","Pale Blush","Matte satin",109,125,"https://www.birdygrey.com/products/jennifer-matte-satin-dress-pale-blush","Asymmetrical neckline, column wrap skirt with slit","Long","On sale","https://cdn.shopify.com/s/files/1/2053/3799/files/pale_blush_jennifer_matte_satin_bridesmaid_dress_01.jpg.webp?width=700"],
+["Birdy Grey","Jessica","Pale Blush","Matte satin",119,135,"https://www.birdygrey.com/products/jessica-matte-satin-dress-pale-blush","Sweetheart neckline, A-line skirt with slit","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/pale_blush_jessica_matte_satin_bridesmaid_dress_01.jpg.webp?width=700"],
+["Birdy Grey","Kensie","Pale Blush","Matte satin",119,119,"https://www.birdygrey.com/products/kensie-matte-satin-dress-pale-blush","One-shoulder with thin straps, back cut-out","Long","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-kensie-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Lisa","Pale Blush","Matte satin",89,99,"https://www.birdygrey.com/products/lisa-matte-satin-dress-pale-blush","Draped cowl neck, skirt with slit","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/pale_blush_lisa_long_matte_satin_bridesmaid_dress_01.jpg.webp?width=700"],
+["Birdy Grey","Mai","Pale Blush","Matte satin",49,119,"https://www.birdygrey.com/products/mai-matte-satin-dress-pale-blush","Scoop neck, A-line","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-mai-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Veronica","Pale Blush","Matte satin",49,119,"https://www.birdygrey.com/products/veronica-matte-satin-dress-pale-blush","Deep V-neck, criss-cross back, A-line","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-veronica-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Olivia","Pale Blush","Matte satin",79,119,"https://www.birdygrey.com/products/olivia-matte-satin-dress-pale-blush","Cowl neck slip, fluted A-line skirt","Floor","On sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-olivia-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Lorelai","Pale Blush","Matte satin",129,129,"https://www.birdygrey.com/products/lorelai-matte-satin-dress-pale-blush","Structured basque waist, full A-line skirt, straps","Tea length","Runs big.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-pale-blush-matte-satin-lorelai-reg-bridesmaid-apparel-dresses-100_e2af13bc-4aad-4644-8c6a-9768121b69ed.jpg.webp?width=700"],
+["Birdy Grey","Carrie","Blush Pink","Matte satin",109,139,"https://www.birdygrey.com/products/carrie-matte-satin-dress-blush-pink","Cowl neck, removable spaghetti straps, bustier bodice, column wrap skirt with slit","Long","On sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-carrie-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Jay","Blush Pink","Matte satin",99,99,"https://www.birdygrey.com/products/jay-matte-satin-dress-blush-pink","V-neck, spaghetti straps, leg slit","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-jay-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Kensie","Blush Pink","Matte satin",119,119,"https://www.birdygrey.com/products/kensie-matte-satin-dress-blush-pink","One-shoulder with thin straps, back cut-out","Long","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-kensie-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Mai","Blush Pink","Matte satin",119,119,"https://www.birdygrey.com/products/mai-matte-satin-dress-blush-pink","Scoop neck, A-line","Floor","Pale Blush version is $49.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-mai-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Veronica","Blush Pink","Matte satin",79,119,"https://www.birdygrey.com/products/veronica-matte-satin-dress-blush-pink","Deep V-neck, criss-cross back, A-line","Floor","On sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-veronica-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Olivia","Blush Pink","Matte satin",49,119,"https://www.birdygrey.com/products/olivia-matte-satin-dress-blush-pink","Cowl neck slip, fluted A-line skirt","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-blush-pink-matte-satin-olivia-reg-bridesmaid-apparel-dresses-100_1f6b4ecc-aa03-43d9-8e3e-235b9324f839.jpg.webp?width=700"],
+["Birdy Grey","Carrie","Fondant Pink","Matte satin",139,139,"https://www.birdygrey.com/products/carrie-matte-satin-dress-fondant-pink","Cowl neck, removable spaghetti straps, bustier bodice, column wrap skirt with slit","Long","Pale Blush version is $59.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-carrie-reg-bridesmaid-apparel-dresses-100.jpg.webp?width=700"],
+["Birdy Grey","Jay","Fondant Pink","Matte satin",99,99,"https://www.birdygrey.com/products/jay-matte-satin-dress-fondant-pink","V-neck, spaghetti straps, leg slit","Floor","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-jay-reg-bridesmaid-apparel-dresses-100_8c20b7ff-182d-4155-8eac-7252cadbb6ec.jpg.webp?width=700"],
+["Birdy Grey","Kensie","Fondant Pink","Matte satin",119,119,"https://www.birdygrey.com/products/kensie-matte-satin-dress-fondant-pink","One-shoulder with thin straps, back cut-out","Long","","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-kensie-reg-bridesmaid-apparel-dresses-100_b0497365-b419-4f93-865d-31cb25b88e08.jpg.webp?width=700"],
+["Birdy Grey","Mai","Fondant Pink","Matte satin",119,119,"https://www.birdygrey.com/products/mai-matte-satin-dress-fondant-pink","Scoop neck, A-line","Floor","Pale Blush version is $49.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-mai-reg-bridesmaid-apparel-dresses-100_9864c9fc-aaa6-492c-a9e6-c576293c1b15.jpg.webp?width=700"],
+["Birdy Grey","Veronica","Fondant Pink","Matte satin",49,119,"https://www.birdygrey.com/products/veronica-matte-satin-dress-fondant-pink","Deep V-neck, criss-cross back, A-line","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-veronica-curve-bridesmaid-apparel-dresses-200_0acff844-e1a0-47e3-beb0-793f58666a45.jpg.webp?width=700"],
+["Birdy Grey","Olivia","Fondant Pink","Matte satin",49,119,"https://www.birdygrey.com/products/olivia-matte-satin-dress-fondant-pink","Cowl neck slip, fluted A-line skirt","Floor","Final sale","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-olivia-reg-bridesmaid-apparel-dresses-100_d88090cb-79ec-4027-b41c-4db8a717e8e3.jpg.webp?width=700"],
+["Birdy Grey","Lorelai","Fondant Pink","Matte satin",129,129,"https://www.birdygrey.com/products/lorelai-matte-satin-dress-fondant-pink","Structured basque waist, full A-line skirt, straps","Tea length","Runs big.","https://cdn.shopify.com/s/files/1/2053/3799/files/wr-fondant-pink-matte-satin-lorelai-reg-bridesmaid-apparel-dresses-100_cae0bd53-73b2-48c8-91f7-b8e724be948d.jpg.webp?width=700"],
+["Azazie","Agustina","Blushing Pink","Stretch satin",76,109,"https://www.azazie.com/products/azazie-agustina-blushing-pink-mermaid-corset-stretch-satin-floor-length-bridesmaid-dress/103903188","Mermaid, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/2e/a3/d4935c8924f8d1db0809f5c4807d2ea3.jpg"],
+["Azazie","Melanie","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-melanie-blushing-pink-a-line-off-the-shoulder-stretch-satin-floor-length-bridesmaid-dress/81693383","A-line, off-the-shoulder","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/24/d9/f164ed48aab3c18925220add5ac824d9.jpg"],
+["Azazie","Sorrel","Blushing Pink","Stretch satin",83,119,"https://www.azazie.com/products/azazie-sorrel-blushing-pink-mermaid-strapless-stretch-satin-floor-length-bridesmaid-dress/63781052","Mermaid, strapless","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/79/4a/72624d0a5d6c71b23c2a5d5e7fb1794a.jpeg"],
+["Azazie","Stefania","Blushing Pink","Stretch satin",69,99,"https://www.azazie.com/products/azazie-stefania-blushing-pink-a-line-stretch-satin-floor-length-bridesmaid-dress/96717141","A-line","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/52/40/8b6761c7c43cf9d0109f4700fa735240.jpg"],
+["Azazie","Azaria","Blushing Pink","Stretch satin",69,109,"https://www.azazie.com/products/azazie-azaria-blushing-pink-a-line-corset-stretch-satin-floor-length-bridesmaid-dress/112712971","A-line, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/a3/00/ae706ef106913f8c623da10c3402a300.jpg"],
+["Azazie","Amara","Blushing Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-amara-blushing-pink-mermaid-one-shoulder-stretch-satin-floor-length-bridesmaid-dress/132179357","Mermaid, one-shoulder","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/e5/45/754a2ae8aa9b67f0f7d92fccd468e545.jpg"],
+["Azazie","Saylor","Blushing Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-saylor-blushing-pink-mermaid-strapless-stretch-satin-floor-length-bridesmaid-dress/98375257","Mermaid, strapless","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/a8/46/468ed9751a591187bd0cfede652ba846.jpg"],
+["Azazie","Novi","Blushing Pink","Stretch satin",110,129,"https://www.azazie.com/products/azazie-novi-blushing-pink-a-line-stretch-satin-floor-length-bridesmaid-dress-with-pockets/98348244","A-line, pockets","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/0f/37/bf31ba020d9dbc0a00a7fabae0bd0f37.jpg"],
+["Azazie","Sabrina","Blushing Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-sabrina-blushing-pink-mermaid-corset-stretch-satin-floor-length-bridesmaid-dress/122570056","Mermaid, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/4b/76/3ccffe87ceceb74878a4b1f576f34b76.jpg"],
+["Azazie","Kieryn","Blushing Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-kieryn-blushing-pink-mermaid-pleated-stretch-satin-floor-length-bridesmaid-dress/93731281","Mermaid, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/7d/ab/011f034e4649080d93887f2233737dab.jpg"],
+["Azazie","Gabriela","Blushing Pink","Stretch satin",118,139,"https://www.azazie.com/products/azazie-gabriela-blushing-pink-a-line-corset-stretch-satin-floor-length-bridesmaid-dress/132199404","A-line, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/7c/38/e852dbc4d8fb883e3886fd9374a87c38.jpg"],
+["Azazie","Yuanna","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-yuanna-blushing-pink-mermaid-one-shoulder-stretch-satin-floor-length-bridesmaid-dress/77182727","Mermaid, one-shoulder","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/84/85/3c92b29be15ed471fff788bc82dc8485.jpg"],
+["Azazie","Zorah","Blushing Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-zorah-blushing-pink-mermaid-corset-stretch-satin-floor-length-bridesmaid-dress/131858403","Mermaid, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/1b/c6/ba3f79d12c51194588e3010498ca1bc6.jpg"],
+["Azazie","Evadina","Blushing Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-evadina-blushing-pink-a-line-corset-stretch-satin-floor-length-bridesmaid-dress/81731486","A-line, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/54/4a/2fafedb79c938785d57b1e05b6b2544a.jpg"],
+["Azazie","Elle","Blushing Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-elle-blushing-pink-a-line-pleated-stretch-satin-floor-length-bridesmaid-dress/59836525","A-line, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/34/dc/d22ea72368471ac8e5bf75a66ae034dc.jpeg"],
+["Azazie","Sierra","Blushing Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-sierra-blushing-pink-a-line-corset-stretch-satin-floor-length-bridesmaid-dress/125686715","A-line, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/ad/23/3171285fd97ee1434038782ec7a8ad23.jpg"],
+["Azazie","Janel","Blushing Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-janel-blushing-pink-mermaid-corset-stretch-satin-floor-length-bridesmaid-dress/132185999","Mermaid, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/dd/f2/c893aaaefaa61695a087cd5d1d56ddf2.jpg"],
+["Azazie","Lumia","Blushing Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-lumia-blushing-pink-sheath-corset-stretch-satin-floor-length-bridesmaid-dress/125997390","Sheath, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/eb/06/b747d10c3b215fad372a2bc012caeb06.jpg"],
+["Azazie","Allessia","Blushing Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-allessia-blushing-pink-a-line-pleated-stretch-satin-floor-length-maternity-bridesmaid-dress/499416","A-line, pleated","Floor","Maternity-friendly cut. On sale","https://cdn-1.azazie.com/upimg/s600/13/76/1ae20e0bb73b231d3745755b51f11376.jpg"],
+["Azazie","Mero","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-mero-blushing-pink-mermaid-pleated-stretch-satin-floor-length-bridesmaid-dress/243111","Mermaid, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/f8/5d/110d4c63b2ff068e19bebdf95ffaf85d.jpeg"],
+["Azazie","Ayla","Blushing Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-ayla-blushing-pink-a-line-corset-stretch-satin-floor-length-bridesmaid-dress/111496280","A-line, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/c6/76/45f1117329caa9fb6d5a8259c6e0c676.jpg"],
+["Azazie","Tamera","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-tamera-blushing-pink-mermaid-pleated-stretch-satin-floor-length-bridesmaid-dress/113387768","Mermaid, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/60/42/132d99f1796f52515ac44a25e46f6042.jpg"],
+["Azazie","Serenity","Blushing Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-serenity-blushing-pink-mermaid-sweetheart-neckline-stretch-satin-floor-length-bridesmaid-dress/110587259","Mermaid, sweetheart neckline","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/e5/a9/84219f2ef6778a5caadab70075dbe5a9.jpg"],
+["Azazie","Allettie","Blushing Pink","Stretch satin",76,89,"https://www.azazie.com/products/azazie-allettie-blushing-pink-mermaid-stretch-satin-floor-length-bridesmaid-dress/60102848","Mermaid","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/a4/1e/0713470c0fd20dfca7572308bad5a41e.jpeg"],
+["Azazie","Phaedra","Blushing Pink","Stretch satin",67,79,"https://www.azazie.com/products/azazie-phaedra-blushing-pink-a-line-one-shoulder-stretch-satin-floor-length-bridesmaid-dress/59817443","A-line, one-shoulder","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/9c/f2/e45e0ee6129b2ad4552ed91daeff9cf2.jpeg"],
+["Azazie","Cheryl","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-cheryl-blushing-pink-mermaid-stretch-satin-floor-length-bridesmaid-dress/68870355","Mermaid","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/55/1a/4bebf143a83cdf6d8d2d39bff080551a.jpg"],
+["Azazie","Mela","Blushing Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-mela-blushing-pink-sheath-corset-stretch-satin-floor-length-bridesmaid-dress/125527639","Sheath, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/ad/25/8ebfe09e4f8bbf80f88cef5db6bfad25.jpg"],
+["Azazie","Madelyn","Blushing Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-madelyn-blushing-pink-mermaid-one-shoulder-stretch-satin-floor-length-bridesmaid-dress/40254883","Mermaid, one-shoulder","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/cf/9c/898e553671d9131a2099e9ad19f8cf9c.jpg"],
+["Azazie","Marla","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-marla-blushing-pink-sheath-strapless-stretch-satin-floor-length-bridesmaid-dress/59835407","Sheath, strapless","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/ba/88/35bf7454947224da4e79cf092e88ba88.jpeg"],
+["Azazie","Aretha","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-aretha-blushing-pink-a-line-strapless-stretch-satin-floor-length-bridesmaid-dress/60155793","A-line, strapless","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/20/a3/334021e21d42eda0a6ec23ded56f20a3.jpeg"],
+["Azazie","Seona","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-seona-blushing-pink-mermaid-one-shoulder-stretch-satin-floor-length-bridesmaid-dress/82345510","Mermaid, one-shoulder","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/d4/08/f76538ef04dc5583141576c914c6d408.jpg"],
+["Azazie","Vada","Blushing Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-vada-blushing-pink-mermaid-corset-stretch-satin-floor-length-bridesmaid-dress/139560751","Mermaid, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/b0/58/baf488ed8b72db011207d995428db058.jpg"],
+["Azazie","Myra","Blushing Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-myra-blushing-pink-a-line-high-neck-stretch-satin-floor-length-bridesmaid-dress/40583115","A-line, high neck","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/73/23/108497fe2fc8a328f9d580aafd7f7323.jpeg"],
+["Azazie","Yetta","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-yetta-blushing-pink-a-line-pleated-stretch-satin-floor-length-maternity-bridesmaid-dress/7242853","A-line, pleated","Floor","Maternity-friendly cut. On sale","https://cdn-1.azazie.com/upimg/s600/ff/c9/51e20db8b7c87ed3fab84019b709ffc9.jpeg"],
+["Azazie","Bonnie","Blushing Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-bonnie-blushing-pink-a-line-pleated-stretch-satin-floor-length-bridesmaid-dress/39899252","A-line, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/4f/79/efee0da7b31775ae168dc9894ec04f79.jpg"],
+["Azazie","Nira","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-nira-blushing-pink-mermaid-corset-stretch-satin-floor-length-bridesmaid-dress/109281404","Mermaid, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/0b/a5/f1b6b26c8aae40bcde020e3566de0ba5.jpg"],
+["Azazie","Jean","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-jean-blushing-pink-a-line-off-the-shoulder-stretch-satin-floor-length-bridesmaid-dress/58484425","A-line, off-the-shoulder","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/ff/61/127d00ebed61eea21227864f5365ff61.jpeg"],
+["Azazie","Llana","Blushing Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-llana-blushing-pink-a-line-stretch-satin-floor-length-maternity-bridesmaid-dress-with-pockets/22212200","A-line, pockets","Floor","Maternity-friendly cut. On sale","https://cdn-1.azazie.com/upimg/s600/b7/00/15bc7779e59af68f7be1a3aaf030b700.jpeg"],
+["Azazie","Frostine","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-frostine-blushing-pink-a-line-bow-stretch-satin-floor-length-bridesmaid-dress/59822304","A-line, bow","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/4c/35/9c69e6d25c9d08513dc5fa91ea154c35.jpeg"],
+["Azazie","Alia","Blushing Pink","Stretch satin",110,129,"https://www.azazie.com/products/azazie-alia-blushing-pink-a-line-pleated-stretch-satin-floor-length-bridesmaid-dress/7197526","A-line, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/ce/4d/efeb572354412fc65a5da3da7ce8ce4d.jpeg"],
+["Azazie","Fyona","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-fyona-blushing-pink-a-line-pleated-stretch-satin-floor-length-bridesmaid-dress/59822664","A-line, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/f5/3e/88e2bf8d1ed129963b28e4470535f53e.jpg"],
+["Azazie","Yola","Blushing Pink","Stretch satin",118,139,"https://www.azazie.com/products/azazie-yola-blushing-pink-sheath-v-neck-pleated-stretch-satin-floor-length-bridesmaid-dress/651630","Sheath, V-neck, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/5c/5c/889757d83ecd630f50aecc8b9f9f5c5c.jpg"],
+["Azazie","Auden","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-auden-blushing-pink-sheath-off-the-shoulder-stretch-satin-floor-length-bridesmaid-dress/85930051","Sheath, off-the-shoulder","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/23/60/3b048ca43f6a603c27c2eb3e15722360.jpg"],
+["Azazie","Annie","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-annie-blushing-pink-mermaid-one-shoulder-stretch-satin-floor-length-bridesmaid-dress/140393763","Mermaid, one-shoulder","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/a9/9a/54f54e223062ac7f95459810f303a99a.jpg"],
+["Azazie","Renae","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-renae-blushing-pink-empire-pleated-stretch-satin-floor-length-bridesmaid-dress/140395837","Empire, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/5a/5a/7e17bd818f5f30aa2d4a37125b7b5a5a.jpg"],
+["Azazie","Rinna","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-rinna-blushing-pink-mermaid-ruched-stretch-satin-floor-length-bridesmaid-dress/25202407","Mermaid, ruched","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/3a/06/b09f65f18ce5366995e28929010f3a06.jpg"],
+["Azazie","Tyler","Blushing Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-tyler-blushing-pink-sheath-strapless-stretch-satin-floor-length-bridesmaid-dress/122289374","Sheath, strapless","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/94/3a/010ef855156039c1b5996bf28d98943a.jpg"],
+["Azazie","Azaria","Powder Pink","Stretch satin",69,109,"https://www.azazie.com/products/azazie-azaria-powder-pink-a-line-corset-stretch-satin-floor-length-bridesmaid-dress/112713017","A-line, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/08/d1/d9d667fcc1a27fa6118afc273f4108d1.jpg"],
+["Azazie","Sorrel","Powder Pink","Stretch satin",83,119,"https://www.azazie.com/products/azazie-sorrel-powder-pink-mermaid-strapless-stretch-satin-floor-length-bridesmaid-dress/92992415","Mermaid, strapless","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/f6/9a/d8326b8953c3ca13093bec96d9c6f69a.jpg"],
+["Azazie","Agustina","Powder Pink","Stretch satin",76,109,"https://www.azazie.com/products/azazie-agustina-powder-pink-mermaid-corset-stretch-satin-floor-length-bridesmaid-dress/103903230","Mermaid, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/6c/70/e140723d3aa29c6a1936637054fb6c70.jpg"],
+["Azazie","Lucienne","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-lucienne-powder-pink-a-line-strapless-stretch-satin-floor-length-bridesmaid-dress/92978931","A-line, strapless","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/74/0c/0d927974be1bba60426e5ed77792740c.jpg"],
+["Azazie","Stefania","Powder Pink","Stretch satin",69,99,"https://www.azazie.com/products/azazie-stefania-powder-pink-a-line-stretch-satin-floor-length-bridesmaid-dress/96717185","A-line","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/1b/c0/48b58dcb8b12c45d52df81ff315b1bc0.jpg"],
+["Azazie","Bondi","Powder Pink","Stretch satin",69,99,"https://www.azazie.com/products/azazie-bondi-powder-pink-a-line-bow-stretch-satin-floor-length-bridesmaid-dress/92973301","A-line, bow","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/68/c5/5027ba96a04d83c00b6912f28b2668c5.jpg"],
+["Azazie","Kieryn","Powder Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-kieryn-powder-pink-mermaid-pleated-stretch-satin-floor-length-bridesmaid-dress/93731328","Mermaid, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/3a/72/676a7a93458655a4624adc4057073a72.jpg"],
+["Azazie","Charlize","Powder Pink","Stretch satin",118,139,"https://www.azazie.com/products/azazie-charlize-powder-pink-a-line-one-shoulder-stretch-satin-floor-length-bridesmaid-dress/93024740","A-line, one-shoulder","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/9f/18/bb37f643c4de8e8a33824ecba2749f18.jpg"],
+["Azazie","Francis","Powder Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-francis-powder-pink-a-line-corset-stretch-satin-floor-length-bridesmaid-dress/109285774","A-line, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/2f/b5/1bdc27f784175680b01eb83c10d02fb5.jpg"],
+["Azazie","Rue","Powder Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-rue-powder-pink-mermaid-pleated-stretch-satin-floor-length-bridesmaid-dress/92959898","Mermaid, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/54/fc/ae6eafb8790d1fdcb605abeef16b54fc.jpg"],
+["Azazie","Yuanna","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-yuanna-powder-pink-mermaid-one-shoulder-stretch-satin-floor-length-bridesmaid-dress/92966352","Mermaid, one-shoulder","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/d5/e0/05832e6245e1e1d1ae0f50f497b0d5e0.jpg"],
+["Azazie","Stephanie","Powder Pink","Stretch satin",127,149,"https://www.azazie.com/products/azazie-stephanie-powder-pink-a-line-corset-stretch-satin-floor-length-bridesmaid-dress/132194087","A-line, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/db/2a/3d7191791b5305615874b3360285db2a.jpg"],
+["Azazie","Calandra","Powder Pink","Stretch satin",76,89,"https://www.azazie.com/products/azazie-calandra-powder-pink-sheath-pleated-stretch-satin-floor-length-bridesmaid-dress/103684850","Sheath, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/b6/a3/ba930022a8cb047cd768385b8682b6a3.jpg"],
+["Azazie","Kimber","Powder Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-kimber-powder-pink-a-line-ruched-stretch-satin-floor-length-bridesmaid-dress/92975153","A-line, ruched","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/6c/49/c4e8a35603d0f6d5e3e125c582e36c49.jpg"],
+["Azazie","Evadina","Powder Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-evadina-powder-pink-a-line-corset-stretch-satin-floor-length-bridesmaid-dress/103697280","A-line, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/2c/1c/1ad97a953640b3cad13ff78d1fdf2c1c.jpg"],
+["Azazie","Sierra","Powder Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-sierra-powder-pink-a-line-corset-stretch-satin-floor-length-bridesmaid-dress/125686762","A-line, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/2f/c6/37782ab9204610064e432339a7a32fc6.jpg"],
+["Azazie","Janel","Powder Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-janel-powder-pink-mermaid-corset-stretch-satin-floor-length-bridesmaid-dress/132186045","Mermaid, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/8f/fa/722ca83d97dbfb43cf69850222468ffa.jpg"],
+["Azazie","Mae","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-mae-powder-pink-mermaid-pleated-stretch-satin-floor-length-bridesmaid-dress/113373282","Mermaid, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/54/18/31351d34ab9da1d6b3cd6a7270955418.jpg"],
+["Azazie","Zherra","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-zherra-powder-pink-mermaid-bow-stretch-satin-floor-length-bridesmaid-dress/109278710","Mermaid, bow","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/5e/b8/4f06740d989c61b607aa3c992baa5eb8.jpg"],
+["Azazie","Hayden","Powder Pink","Stretch satin",110,129,"https://www.azazie.com/products/azazie-hayden-powder-pink-mermaid-corset-stretch-satin-floor-length-bridesmaid-dress/132203251","Mermaid, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/68/2d/95932bd9dac6f3dc05c8451037a3682d.jpg"],
+["Azazie","Tenaya","Powder Pink","Stretch satin",110,129,"https://www.azazie.com/products/azazie-tenaya-powder-pink-a-line-sweetheart-neckline-stretch-satin-floor-length-bridesmaid-dress/113222911","A-line, sweetheart neckline","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/f8/0f/001eda43fb276f6ffff4624b03a0f80f.jpg"],
+["Azazie","Tessie","Powder Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-tessie-powder-pink-a-line-pleated-stretch-satin-floor-length-bridesmaid-dress/103606907","A-line, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/dd/98/4b6edd2949cf8b76ae34120f8d4edd98.jpg"],
+["Azazie","Ayla","Powder Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-ayla-powder-pink-a-line-corset-stretch-satin-floor-length-bridesmaid-dress/111496305","A-line, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/af/f7/c7c43c5d9bbc91f9aa1fd897f12eaff7.jpg"],
+["Azazie","Serenity","Powder Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-serenity-powder-pink-mermaid-sweetheart-neckline-stretch-satin-floor-length-bridesmaid-dress/110587304","Mermaid, sweetheart neckline","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/6a/70/7335ef5eb5248e8ad0a8004ebd106a70.jpg"],
+["Azazie","Allettie","Powder Pink","Stretch satin",76,89,"https://www.azazie.com/products/azazie-allettie-powder-pink-mermaid-stretch-satin-floor-length-bridesmaid-dress/102590266","Mermaid","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/dd/dd/7ce56416d94385a9d246f8a877c8dddd.jpg"],
+["Azazie","Lainey","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-lainey-powder-pink-a-line-stretch-satin-floor-length-bridesmaid-dress-with-pockets/103636648","A-line, pockets","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/9e/b5/ce90835591a8cc2d9b35466bef419eb5.jpg"],
+["Azazie","Rhea","Powder Pink","Stretch satin",110,129,"https://www.azazie.com/products/azazie-rhea-powder-pink-a-line-off-the-shouler-pleated-stretch-satin-floor-length-maternity-bridesmaid-dress/103597008","A-line, off-the-shoulder, pleated","Floor","Maternity-friendly cut. On sale","https://cdn-1.azazie.com/upimg/s600/96/da/e1aee39f7df02c01529ba9af02a496da.jpg"],
+["Azazie","Asher","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-asher-powder-pink-a-line-stretch-satin-floor-length-bridesmaid-dress-with-pockets/136500355","A-line, pockets","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/e3/bb/fcc66f704121ff994cffe32f152de3bb.jpg"],
+["Azazie","Shiloh","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-shiloh-powder-pink-mermaid-strapless-stretch-satin-floor-length-bridesmaid-dress/103679026","Mermaid, strapless","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/2c/2f/66693eecdbe19a8f67881444c6c62c2f.jpg"],
+["Azazie","Latrice","Powder Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-latrice-powder-pink-sheath-one-shoulder-cascading-ruffles-stretch-satin-floor-length-bridesmaid-dress/103488734","Sheath, one-shoulder, cascading ruffles","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/6e/0c/3b77f4d4626e81f32b9ea39a40106e0c.jpg"],
+["Azazie","Denisse","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-denisse-powder-pink-a-line-ruched-stretch-satin-floor-length-bridesmaid-dress/103626286","A-line, ruched","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/e8/db/b2d101ee0380fa52cdb116a59d45e8db.jpg"],
+["Azazie","Desi","Powder Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-desi-powder-pink-sheath-halter-corset-stretch-satin-floor-length-bridesmaid-dress/123723456","Sheath, halter, corset","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/19/d4/7f6b41e5ddc9a96800de289afced19d4.jpg"],
+["Azazie","Andrea","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-andrea-powder-pink-a-line-sweetheart-neckline-stretch-satin-floor-length-bridesmaid-dress/139413923","A-line, sweetheart neckline","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/80/41/4312074de4f15ef802f925db06fc8041.jpg"],
+["Azazie","Shannon","Powder Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-shannon-powder-pink-mermaid-bow-stretch-satin-floor-length-bridesmaid-dress/139576573","Mermaid, bow","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/2c/4e/448834dab443cf289ee2749883a92c4e.jpg"],
+["Azazie","Egypt","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-egypt-powder-pink-mermaid-sweetheart-neckline-stretch-satin-floor-length-bridesmaid-dress/131880137","Mermaid, sweetheart neckline","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/a2/c5/3e7bea573314fa2fc8c0b0b4cd69a2c5.jpg"],
+["Azazie","Marissa","Powder Pink","Stretch satin",93,109,"https://www.azazie.com/products/azazie-marissa-powder-pink-mermaid-pleated-stretch-satin-floor-length-bridesmaid-dress/139416211","Mermaid, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/b3/d4/02c1b8c9db8a7c0d04612be17feab3d4.jpg"],
+["Azazie","Mero","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-mero-powder-pink-mermaid-pleated-stretch-satin-floor-length-bridesmaid-dress/92958074","Mermaid, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/68/94/0646951c1aa7e8e906c843e400b06894.jpg"],
+["Azazie","Gracelynn","Powder Pink","Stretch satin",101,119,"https://www.azazie.com/products/azazie-gracelynn-powder-pink-sheath-pleated-stretch-satin-floor-length-bridesmaid-dress/103301515","Sheath, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/f8/a6/db6f568c19c52385fc3b9e9c7a1af8a6.jpg"],
+["Azazie","Maci","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-maci-powder-pink-a-line-v-neck-pleated-stretch-satin-floor-length-bridesmaid-dress/103661064","A-line, V-neck, pleated","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/0d/c9/832e5ce020420ef3a735b1b148250dc9.jpg"],
+["Azazie","Cheryl","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-cheryl-powder-pink-mermaid-stretch-satin-floor-length-bridesmaid-dress/103705655","Mermaid","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/df/a7/0cc069313e3a79afc6628e6bfc2ddfa7.jpg"],
+["Azazie","Mei","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-mei-powder-pink-a-line-v-neck-stretch-satin-floor-length-bridesmaid-dress/103482804","A-line, V-neck","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/45/bc/ec755d4c972d55fc759b9318b56945bc.jpg"],
+["Azazie","Seona","Powder Pink","Stretch satin",84,99,"https://www.azazie.com/products/azazie-seona-powder-pink-mermaid-one-shoulder-stretch-satin-floor-length-bridesmaid-dress/111483523","Mermaid, one-shoulder","Floor","On sale","https://cdn-1.azazie.com/upimg/s600/1a/55/c6e87b03f67a93cfb6b190251db41a55.jpg"]];
+
+const SHADES = {
+  "Pale Blush":   ["#f1dcd5", "#c9a69c"],
+  "Blush Pink":   ["#e9bfb6", "#b98a80"],
+  "Fondant Pink": ["#f2b6c3", "#c47f90"],
+  "Powder Pink":  ["#f4cad1", "#c4929b"],
+  "Blushing Pink":["#efc7c2", "#bf918b"],
+  "Pale Pink":    ["#f3d3d3", "#c39f9f"]
+};
+
+const dresses = DATA.map((r, i) => {
+  const [retailer, name, color, fabric, price, list, url, style, length, note, img] = r;
+  const s = style.toLowerCase();
+  let skirt = "aline";
+  if (/two-piece/.test(s)) skirt = "set";
+  else if (/mermaid|siren|trumpet/.test(s)) skirt = "mermaid";
+  else if (/column|slip|sheath|bias/.test(s)) skirt = "column";
+  if (/tea/i.test(length)) skirt = "tea";
+  let neck = "straps";
+  if (/long sleeve/.test(s) && /off-the-shoulder/.test(s)) neck = "offsleeves";
+  else if (/long sleeve/.test(s)) neck = "sleeves";
+  else if (/off-the-shoulder/.test(s)) neck = "offshoulder";
+  else if (/one-shoulder/.test(s)) neck = "one";
+  else if (/halter/.test(s)) neck = "halter";
+  else if (/flutter/.test(s)) neck = "flutter";
+  else if (/strapless/.test(s)) neck = "strapless";
+  return { id: i, retailer, name, color, fabric, price, list, url, style, length, note, img, skirt, neck, slit: /slit/.test(s) };
+});
+
+function photoFail(img, id) {
+  const holder = document.createElement("div");
+  holder.style.cssText = "position:absolute;inset:0;display:grid;place-items:center";
+  holder.innerHTML = dressSVG(dresses[id], "f" + id + Math.random().toString(36).slice(2, 6));
+  img.replaceWith(holder);
+  const l = holder.parentElement && holder.parentElement.querySelector(".loading"); if (l) l.remove();
+}
+function money(n) { return "$" + (Number.isInteger(n) ? n : n.toFixed(2)); }
+
+function dressSVG(d, uid) {
+  const [fill, edge] = SHADES[d.color] || ["#f0cfcf", "#b88"];
+  const g = "g" + uid;
+  const hemY = d.skirt === "tea" ? 238 : 286;
+  let skirt;
+  if (d.skirt === "mermaid" || d.skirt === "set")
+    skirt = `M78 112 C 74 160, 76 196, 82 214 C 70 240, 52 268, 46 ${hemY} Q 100 ${hemY+10} 154 ${hemY} C 148 268, 130 240, 118 214 C 124 196, 126 160, 122 112 Z`;
+  else if (d.skirt === "column")
+    skirt = `M78 112 C 74 170, 70 230, 70 ${hemY} Q 100 ${hemY+6} 130 ${hemY} C 130 230, 126 170, 122 112 Z`;
+  else
+    skirt = `M78 112 C 66 170, 48 230, 38 ${hemY} Q 100 ${hemY+14} 162 ${hemY} C 152 230, 134 170, 122 112 Z`;
+  let bodiceTop = "M72 58 Q 100 70 128 58";
+  if (d.neck === "strapless" || d.neck === "offshoulder" || d.neck === "offsleeves") bodiceTop = "M72 60 Q 86 52 100 62 Q 114 52 128 60";
+  if (d.neck === "halter") bodiceTop = "M74 60 L 100 74 L 126 60";
+  const bodice = `${bodiceTop} L 122 112 L 78 112 Z`;
+  let extra = "";
+  const sw = `stroke="${edge}" stroke-width="2.4" stroke-linecap="round" fill="none"`;
+  if (d.neck === "straps") extra = `<path d="M80 60 L 84 26" ${sw}/><path d="M120 60 L 116 26" ${sw}/>`;
+  if (d.neck === "halter") extra = `<path d="M75 60 L 98 22 M125 60 L 102 22" ${sw}/>`;
+  if (d.neck === "one") extra = `<path d="M110 62 L 128 60 L 118 24 L 108 26 Z" fill="${fill}" stroke="${edge}" stroke-width="1.5"/>`;
+  if (d.neck === "flutter") extra = `<path d="M72 58 C 62 58, 56 70, 58 82 C 66 78, 72 72, 76 66 Z M128 58 C 138 58, 144 70, 142 82 C 134 78, 128 72, 124 66 Z" fill="${fill}" stroke="${edge}" stroke-width="1.5"/><path d="M80 60 L 84 30 M120 60 L 116 30" ${sw}/>`;
+  if (d.neck === "offshoulder" || d.neck === "offsleeves") extra = `<path d="M54 60 Q 100 48 146 60 L 146 70 Q 100 60 54 70 Z" fill="${fill}" stroke="${edge}" stroke-width="1.5"/>`;
+  if (d.neck === "sleeves") extra = `<path d="M74 58 L 60 62 L 44 168 L 54 170 L 72 84 Z M126 58 L 140 62 L 156 168 L 146 170 L 128 84 Z" fill="${fill}" stroke="${edge}" stroke-width="1.5"/><path d="M80 58 Q 100 48 120 58" ${sw}/>`;
+  if (d.neck === "offsleeves") extra += `<path d="M56 66 L 42 168 L 52 170 L 70 88 Z M144 66 L 158 168 L 148 170 L 130 88 Z" fill="${fill}" stroke="${edge}" stroke-width="1.5"/>`;
+  const slit = d.slit ? `<path d="M112 ${d.skirt === "tea" ? 200 : 228} L 118 ${hemY}" stroke="${edge}" stroke-width="1.6" fill="none" opacity=".8"/>` : "";
+  const setGap = d.skirt === "set" ? `<path d="M77 110 L 123 110" stroke="var(--surface)" stroke-width="4"/>` : "";
+  return `<svg viewBox="0 0 200 300" role="img" aria-label="${d.name} silhouette in ${d.color}">
+    <defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".38"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="M100 26 L 100 20" stroke="${edge}" stroke-width="2" opacity=".35"/>
+    <ellipse cx="100" cy="292" rx="70" ry="5" fill="${edge}" opacity=".15"/>
+    ${extra}
+    <path d="${skirt}" fill="${fill}" stroke="${edge}" stroke-width="1.6"/>
+    <path d="${skirt}" fill="url(#${g})"/>
+    <path d="${bodice}" fill="${fill}" stroke="${edge}" stroke-width="1.6"/>
+    <path d="${bodice}" fill="url(#${g})"/>
+    <path d="M78 112 Q 100 116 122 112" stroke="${edge}" stroke-width="1.2" fill="none" opacity=".7"/>
+    ${setGap}${slit}
+  </svg>`;
+}
+
+// ---- state ----
+const KEY = "bridesmaid-hotnot-v2";
+function mixedOrder() {
+  const ids = dresses.map(d => d.id);
+  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  const out = [];
+  const pool = ids.slice();
+  while (pool.length) {
+    const prev = out.slice(-1).map(id => dresses[id]);
+    const recentNames = out.slice(-6).map(id => dresses[id].name);
+    let pick = pool.findIndex(id => (!prev[0] || dresses[id].retailer !== prev[0].retailer) && !recentNames.includes(dresses[id].name));
+    if (pick < 0) pick = pool.findIndex(id => !recentNames.includes(dresses[id].name));
+    if (pick < 0) pick = 0;
+    out.push(pool.splice(pick, 1)[0]);
+  }
+  return out;
+}
+let state = { order: null, votes: {}, history: [] };
+try { const raw = localStorage.getItem(KEY); if (raw) state = Object.assign(state, JSON.parse(raw)); } catch (e) {}
+if (!Array.isArray(state.order) || state.order.length !== dresses.length) state.order = mixedOrder();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+const $ = id => document.getElementById(id);
+const stage = $("stage");
+let view = "swipe";
+
+function remaining() { return state.order.filter(id => !state.votes[id]); }
+
+function counts() {
+  let hot = 0, not = 0;
+  for (const v of Object.values(state.votes)) v === "hot" ? hot++ : not++;
+  return { hot, not };
+}
+
+function updateChrome() {
+  const c = counts();
+  $("tab-hot").textContent = `Hot · ${c.hot}`;
+  $("tab-not").textContent = `Not · ${c.not}`;
+  const done = c.hot + c.not;
+  $("count").textContent = `${done} of ${dresses.length} rated`;
+  $("undo").disabled = state.history.length === 0;
+}
+
+function cardHTML(d, top) {
+  const sale = d.list > d.price;
+  const finalSale = /final sale/i.test(d.note);
+  const note = d.note.replace(/^Final sale\.?\s*/i, "");
+  return `
+    <div class="art">
+      <div class="badges">
+        <span class="chip">${d.retailer}</span>
+        ${finalSale ? `<span class="chip sale">Final sale</span>` : sale ? `<span class="chip sale">On sale</span>` : ""}
+      </div>
+      <span class="loading">Loading photo…</span>
+      <img class="photo" src="${d.img}" alt="${d.name} in ${d.color}" referrerpolicy="no-referrer" ${top ? "" : 'loading="eager"'} onload="this.previousElementSibling.remove()" onerror="photoFail(this, ${d.id})">
+      <span class="stamp hot">Hot</span><span class="stamp not">Not</span>
+    </div>
+    <div class="info">
+      <div class="row1">
+        <h2 class="name">${d.name}</h2>
+        <span class="price">${money(d.price)}${sale ? `<s>${money(d.list)}</s>` : ""}</span>
+      </div>
+      <div class="meta">
+        <span><span class="dot" style="background:${(SHADES[d.color]||["#eee"])[0]}"></span>${d.color}</span>
+        <span>${d.fabric}</span><span>${d.length}</span>
+      </div>
+      <p class="style">${d.style}</p>
+      ${note ? `<p class="note">${note}</p>` : ""}
+      <a class="photos" href="${d.url}" target="_blank" rel="noopener">View at ${d.retailer} ↗</a>
+    </div>`;
+}
+
+function renderStage() {
+  stage.innerHTML = "";
+  const left = remaining();
+  if (left.length === 0) {
+    const c = counts();
+    stage.innerHTML = `<div class="done"><div>
+      <h2>All ${dresses.length} rated</h2>
+      <p>${c.hot} Hot and ${c.not} Not. Your lists stay in this browser.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="pill primary" id="go-hot">See my Hot list</button>
+        <button class="pill" id="restart">Start over</button>
+      </div></div></div>`;
+    $("go-hot").onclick = () => show("hot");
+    $("restart").onclick = restart;
+    return;
+  }
+  if (left[1] !== undefined) {
+    const u = document.createElement("article");
+    u.className = "card under";
+    u.innerHTML = cardHTML(dresses[left[1]], false);
+    u.setAttribute("aria-hidden", "true");
+    stage.appendChild(u);
+  }
+  if (left[2] !== undefined) { const pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.src = dresses[left[2]].img; }
+  const t = document.createElement("article");
+  t.className = "card top";
+  t.innerHTML = cardHTML(dresses[left[0]], true);
+  t.dataset.id = left[0];
+  stage.appendChild(t);
+  attachDrag(t);
+}
+
+function vote(id, v) {
+  state.votes[id] = v;
+  state.history.push(id);
+  save(); updateChrome();
+}
+
+function flyOut(card, dir) {
+  const id = Number(card.dataset.id);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  card.style.transition = reduce ? "none" : "transform .32s ease-in, opacity .32s ease-in";
+  card.style.transform = `translate(${dir * 520}px, 40px) rotate(${dir * 22}deg)`;
+  card.style.opacity = "0";
+  vote(id, dir > 0 ? "hot" : "not");
+  setTimeout(renderStage, reduce ? 0 : 280);
+}
+
+function attachDrag(card) {
+  let sx = 0, sy = 0, dx = 0, dy = 0, dragging = false, pid = null;
+  const hotStamp = card.querySelector(".stamp.hot"), notStamp = card.querySelector(".stamp.not");
+  card.addEventListener("pointerdown", e => {
+    if (e.target.closest("a")) return;
+    dragging = true; pid = e.pointerId; sx = e.clientX; sy = e.clientY; dx = dy = 0;
+    card.setPointerCapture(pid); card.style.transition = "none";
+  });
+  card.addEventListener("pointermove", e => {
+    if (!dragging || e.pointerId !== pid) return;
+    dx = e.clientX - sx; dy = e.clientY - sy;
+    card.style.transform = `translate(${dx}px, ${dy * .3}px) rotate(${dx / 18}deg)`;
+    const p = Math.min(Math.abs(dx) / 110, 1);
+    hotStamp.style.opacity = dx > 0 ? p : 0;
+    notStamp.style.opacity = dx < 0 ? p : 0;
+  });
+  const end = e => {
+    if (!dragging || e.pointerId !== pid) return;
+    dragging = false;
+    if (Math.abs(dx) > 110) { flyOut(card, dx > 0 ? 1 : -1); return; }
+    card.style.transition = "transform .25s ease-out";
+    card.style.transform = "";
+    hotStamp.style.opacity = notStamp.style.opacity = 0;
+  };
+  card.addEventListener("pointerup", end);
+  card.addEventListener("pointercancel", end);
+}
+
+function decide(dir) {
+  if (view !== "swipe") return;
+  const card = stage.querySelector(".card.top");
+  if (!card) return;
+  card.querySelector(dir > 0 ? ".stamp.hot" : ".stamp.not").style.opacity = 1;
+  flyOut(card, dir);
+}
+
+function undo() {
+  const id = state.history.pop();
+  if (id === undefined) return;
+  delete state.votes[id];
+  state.order = [id, ...state.order.filter(x => x !== id)];
+  save(); updateChrome(); renderStage();
+}
+
+function restart() {
+  state.votes = {}; state.history = []; state.order = mixedOrder();
+  save(); updateChrome(); show("swipe");
+}
+
+function renderList(kind) {
+  const el = $("view-" + kind);
+  const ids = Object.keys(state.votes).filter(id => state.votes[id] === kind).map(Number)
+    .sort((a, b) => dresses[a].price - dresses[b].price);
+  const other = kind === "hot" ? "not" : "hot";
+  const label = kind === "hot" ? "Hot" : "Not";
+  if (!ids.length) {
+    el.innerHTML = `<div class="empty">No dresses in your ${label} list yet.<br>Swipe ${kind === "hot" ? "right" : "left"} on a card to add one.</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="list">
+    <div class="list-head"><p>${ids.length} dress${ids.length > 1 ? "es" : ""}, cheapest first</p>${kind === "hot" ? `<button class="pill" id="copy-hot">Copy list</button>` : ""}</div>
+    ${ids.map(id => { const d = dresses[id]; return `
+      <div class="item">
+        <img src="${d.img}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
+        <div class="t">
+          <span class="n">${d.name}</span>
+          <span class="s">${d.color} · ${d.retailer}</span>
+          <a href="${d.url}" target="_blank" rel="noopener">View dress ↗</a>
+        </div>
+        <div class="side">
+          <span class="p">${money(d.price)}</span>
+          <button class="move" data-id="${id}">Move to ${other === "hot" ? "Hot" : "Not"}</button>
+        </div>
+      </div>`; }).join("")}
+  </div>`;
+  el.querySelectorAll(".move").forEach(b => b.onclick = () => {
+    state.votes[b.dataset.id] = other; save(); updateChrome(); renderList(kind);
+  });
+  const copyBtn = el.querySelector("#copy-hot");
+  if (copyBtn) copyBtn.onclick = async () => {
+    const text = ids.map(id => { const d = dresses[id]; return `${d.name} (${d.color}, ${d.retailer}) ${money(d.price)}: ${d.url}`; }).join("\n");
+    try { await navigator.clipboard.writeText(text); copyBtn.textContent = "Copied"; }
+    catch (e) { copyBtn.textContent = "Copy failed"; }
+    setTimeout(() => copyBtn.textContent = "Copy list", 1800);
+  };
+}
+
+function show(v) {
+  view = v;
+  ["swipe", "hot", "not"].forEach(k => {
+    $("view-" + k).hidden = k !== v;
+    $("tab-" + k).setAttribute("aria-selected", String(k === v));
+  });
+  if (v === "swipe") renderStage(); else renderList(v);
+}
+
+$("tab-swipe").onclick = () => show("swipe");
+$("tab-hot").onclick = () => show("hot");
+$("tab-not").onclick = () => show("not");
+$("btn-hot").onclick = () => decide(1);
+$("btn-not").onclick = () => decide(-1);
+$("undo").onclick = undo;
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") decide(1);
+  else if (e.key === "ArrowLeft") decide(-1);
+});
+
+save(); updateChrome(); show("swipe");
+</script>
+
+</body>
+</html>
